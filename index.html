@@ -83,7 +83,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 </section>
 
 <section class="panel">
-<div class="section-title"><h2>Movimenti registrati</h2><div class="row"><button id="exportBtn" class="secondary">Esporta CSV</button><button id="backupBtn" class="secondary">Backup dati</button><button id="pdfBtn" class="secondary">Scarica PDF</button><label class="secondary" style="display:inline-block">Ripristina<input id="restoreFile" type="file" accept="application/json" hidden></label></div></div>
+<div class="section-title"><h2>Movimenti registrati</h2><div class="row"><button id="exportBtn" class="secondary">Esporta CSV</button><button id="backupBtn" class="secondary">Backup dati</button><button id="pdfBtn" class="secondary">Scarica PDF</button><button id="genericPdfBtn" class="secondary">PDF resoconto generico</button><label class="secondary" style="display:inline-block">Ripristina<input id="restoreFile" type="file" accept="application/json" hidden></label></div></div>
 <div class="field" style="margin:12px 0"><label for="movementSearch">Cerca movimento</label><input id="movementSearch" type="search" placeholder="Cerca per data, tipo, categoria, fornitore, descrizione o importo…"></div>
 <div class="table-wrap"><table><thead><tr><th>Data</th><th>Tipo</th><th>Categoria / metodo</th><th>Fornitore / nota</th><th>Importo</th><th></th></tr></thead><tbody id="entries"></tbody></table></div><div id="empty" class="empty">Ancora nessun movimento registrato.</div>
 <p class="hint">I dati sono conservati nel browser di questo dispositivo. Usa “Backup dati” per salvarne una copia.</p>
@@ -126,6 +126,16 @@ $('pdfBtn').onclick=()=>{
  const rows=es.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).map(e=>`<tr><td>${e.date}</td><td>${e.type==='income'?'Entrata':'Uscita'}</td><td>${e.category||e.method||'—'}</td><td>${e.supplier||e.note||'—'}</td><td class="amount">${euro(e.amount)}</td></tr>`).join('');
  const w=window.open('','_blank');if(!w){alert('Consenti l’apertura della finestra per creare il PDF.');return}
  w.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Andamento entrate e uscite Gusto</title><style>body{font:14px Arial,sans-serif;color:#222;padding:24px}h1{color:#124b39}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{padding:8px;border-bottom:1px solid #ddd;text-align:left}th{background:#e3f0e9}.amount{text-align:right}.totals{margin-top:20px;line-height:1.8}.final{font-size:20px;font-weight:bold;color:#124b39}@media print{button{display:none}}</style></head><body><h1>Gusto · Andamento entrate e uscite</h1><p>Periodo: ${$('from').value||'—'} – ${$('to').value||'—'}</p><div class="totals"><div>Fondo cassa iniziale: ${euro(opening)}</div><div>Entrate: ${euro(inc)}</div><div>Uscite: ${euro(out)}</div><div class="final">Saldo finale: ${euro(balance)}</div></div><table><thead><tr><th>Data</th><th>Tipo</th><th>Categoria / metodo</th><th>Fornitore / nota</th><th class="amount">Importo</th></tr></thead><tbody>${rows||'<tr><td colspan="5">Nessun movimento nel periodo</td></tr>'}</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>`);
+ w.document.close();
+};
+$('genericPdfBtn').onclick=()=>{
+ const parseAmount=label=>{const raw=prompt(label,'0');if(raw===null)return null;const n=Number(raw.trim().replace(',','.'));if(!Number.isFinite(n)||n<0){alert('Inserisci un importo valido.');return null}return n};
+ const income=parseAmount('Inserisci il totale delle ENTRATE (€), senza registrare i singoli movimenti:');if(income===null)return;
+ const expense=parseAmount('Inserisci il totale delle USCITE (€), senza registrare i singoli movimenti:');if(expense===null)return;
+ const net=income-expense;
+ const period='Periodo: '+($('from').value||'—')+' – '+($('to').value||'—');
+ const w=window.open('','_blank');if(!w){alert('Consenti l’apertura della finestra per creare il PDF.');return}
+ w.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Gusto · Resoconto generico</title><style>body{font:16px Arial,sans-serif;color:#222;padding:32px}h1{color:#124b39}p{color:#555}.summary{margin-top:32px;max-width:620px}.line{display:flex;justify-content:space-between;padding:16px 0;border-bottom:1px solid #ddd}.net{font-size:22px;font-weight:bold;color:#124b39;margin-top:16px}</style></head><body><h1>Gusto · Resoconto generico</h1><p>${period}</p><p>Riepilogo complessivo — senza dettaglio dei singoli movimenti</p><div class="summary"><div class="line"><span>Totale entrate</span><strong>${euro(income)}</strong></div><div class="line"><span>Totale uscite</span><strong>${euro(expense)}</strong></div><div class="net">Differenza: ${euro(net)}</div></div><script>window.onload=()=>window.print()<\/script></body></html>`);
  w.document.close();
 };
 $('restoreFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(Array.isArray(d.entries)&&Array.isArray(d.categories)&&Array.isArray(d.suppliers)){data=d;save();alert('Backup ripristinato.')}}catch(err){alert('File di backup non valido.')}e.target.value=''};
