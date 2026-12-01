@@ -70,7 +70,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 </section>
 
 <section id="overview" class="panel">
-<div class="section-title"><h2>Riepilogo</h2><div class="row"><div class="field"><label for="from">Dal</label><input id="from" type="date"></div><div class="field"><label for="to">Al</label><input id="to" type="date"></div></div></div>
+<div class="section-title"><h2>Riepilogo</h2><div class="row"><button id="lastMonthBtn" class="secondary" type="button">Rendiconto mese scorso</button><div class="field"><label for="from">Dal</label><input id="from" type="date"></div><div class="field"><label for="to">Al</label><input id="to" type="date"></div></div></div>
  <div class="field" style="max-width:320px;margin-top:12px"><label for="openingCash">Fondo cassa iniziale del mese (€)</label><input id="openingCash" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></div>
  <p class="hint">Inserisci qui la disponibilità con cui inizi il mese. Il saldo del periodo comprende fondo cassa iniziale + incassi − acquisti.</p>
  <div class="kpis" style="margin:14px 0">
@@ -87,7 +87,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 </section>
 
 <section class="panel">
-<div class="section-title"><h2>Movimenti registrati</h2><div class="row"><button id="exportBtn" class="secondary">Esporta CSV</button><button id="backupBtn" class="secondary">Backup dati</button><button id="pdfBtn" class="secondary">Scarica PDF</button><button id="genericPdfBtn" class="secondary">PDF resoconto generico</button><label class="secondary" style="display:inline-block">Ripristina<input id="restoreFile" type="file" accept="application/json" hidden></label></div></div>
+<div class="section-title"><h2>Movimenti registrati</h2><div class="row"><button id="exportBtn" class="secondary">Esporta CSV</button><button id="backupBtn" class="secondary">Backup dati</button><button id="pdfBtn" class="secondary">Stampa PDF periodo</button><button id="genericPdfBtn" class="secondary">Scarica rendiconto</button><label class="secondary" style="display:inline-block">Ripristina<input id="restoreFile" type="file" accept="application/json" hidden></label></div></div>
 <div class="field" style="margin:12px 0"><label for="movementSearch">Cerca movimento</label><input id="movementSearch" type="search" placeholder="Cerca per data, tipo, categoria, fornitore, descrizione o importo…"></div>
 <div class="table-wrap"><table><thead><tr><th>Data</th><th>Tipo</th><th>Categoria / metodo</th><th>Fornitore / nota</th><th>Importo</th><th></th></tr></thead><tbody id="entries"></tbody></table></div><div id="empty" class="empty">Ancora nessun movimento registrato.</div>
 <p class="hint">I dati sono conservati nel browser di questo dispositivo. Usa “Backup dati” per salvarne una copia.</p>
@@ -133,6 +133,7 @@ $('pdfBtn').onclick=()=>{
  w.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Andamento entrate e uscite Gusto</title><style>body{font:14px Arial,sans-serif;color:#222;padding:24px}h1{color:#124b39}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{padding:8px;border-bottom:1px solid #ddd;text-align:left}th{background:#e3f0e9}.amount{text-align:right}.totals{margin-top:20px;line-height:1.8}.final{font-size:20px;font-weight:bold;color:#124b39}@media print{button{display:none}}</style></head><body><h1>Gusto · Andamento entrate e uscite</h1><p>Periodo: ${$('from').value||'—'} – ${$('to').value||'—'}</p><div class="totals"><div>Fondo cassa iniziale: ${euro(opening)}</div><div>Entrate: ${euro(inc)}</div><div>Uscite: ${euro(out)}</div><div class="final">Saldo finale: ${euro(balance)}</div></div><table><thead><tr><th>Data</th><th>Tipo</th><th>Categoria / metodo</th><th>Fornitore / nota</th><th class="amount">Importo</th></tr></thead><tbody>${rows||'<tr><td colspan="5">Nessun movimento nel periodo</td></tr>'}</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>`);
  w.document.close();
 };
+$('lastMonthBtn').onclick=()=>{const now=new Date(),first=new Date(now.getFullYear(),now.getMonth()-1,1),last=new Date(now.getFullYear(),now.getMonth(),0),fmt=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;$('from').value=fmt(first);$('to').value=fmt(last);loadOpeningCash();updateSummary();$('genericPdfBtn').click()};
 $('genericPdfBtn').onclick=()=>{
  const entries=filtered();
  const incomes=new Map(),expenses=new Map();
