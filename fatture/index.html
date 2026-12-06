@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#17251e">
+<title>Gusto | Gestione fatture</title>
+<style>
+:root{--bg:#f4f6f3;--card:#fff;--ink:#17251e;--muted:#68756d;--line:#e2e8e3;--green:#285b40;--green2:#e8f1eb;--red:#b33d36;--redbg:#faeae8;--amber:#9a6715;--amberbg:#fbf2df}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:#17251e;color:white;padding:22px max(18px,calc((100% - 1100px)/2))}
+.brand{font-size:12px;letter-spacing:2px;color:#b9d1c0;font-weight:700}.headrow{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}h1{font-size:25px;margin:5px 0 0}.sub{color:#c8d4cc;font-size:13px;margin-top:4px}
+main{max-width:1100px;margin:20px auto;padding:0 16px 40px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}.stat small{color:var(--muted);display:block}.stat strong{font-size:23px;display:block;margin-top:5px}.stat.due strong{color:var(--amber)}.stat.over strong{color:var(--red)}
+.layout{display:grid;grid-template-columns:350px 1fr;gap:16px;align-items:start}.panel h2{font-size:17px;margin:0 0 14px}.field{margin-bottom:11px}.field label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px}.field input,.field select{width:100%;border:1px solid #d5ded7;border-radius:9px;padding:11px 12px;font:inherit;background:white;color:var(--ink)}.field input:focus,.field select:focus{outline:2px solid #9dbba6;border-color:var(--green)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{border:0;border-radius:9px;padding:11px 14px;font:700 14px system-ui;cursor:pointer}.primary{background:var(--green);color:white}.secondary{background:var(--green2);color:var(--green)}.actions{display:flex;gap:8px;flex-wrap:wrap}.hint{font-size:12px;color:var(--muted);margin:10px 0 0}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.toolbar input,.toolbar select{min-width:130px;flex:1;border:1px solid #d5ded7;border-radius:9px;padding:10px;font:inherit;background:white}
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px}td.amount{font-weight:750;white-space:nowrap}.supplier{font-weight:700}.muted{color:var(--muted);font-size:12px}.pill{display:inline-block;padding:4px 8px;border-radius:99px;font-size:11px;font-weight:750;white-space:nowrap}.paid{background:var(--green2);color:var(--green)}.pending{background:#edf0ee;color:#526057}.soon{background:var(--amberbg);color:var(--amber)}.late{background:var(--redbg);color:var(--red)}.rowactions{display:flex;gap:5px}.mini{border:1px solid var(--line);background:white;border-radius:7px;padding:6px 8px;font-size:11px;cursor:pointer}.empty{text-align:center;color:var(--muted);padding:30px 10px}
+footer{max-width:1100px;margin:0 auto;padding:0 16px 25px;color:var(--muted);font-size:11px}
+@media(max-width:800px){.stats{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}header{padding:18px}.stat{padding:13px}.stat strong{font-size:20px}}@media(max-width:380px){.grid2{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header><div class="headrow"><div><div class="brand">GUSTO · IL PIACERE IN TAVOLA</div><h1>Gestione fatture</h1><div class="sub">Controllo pagamenti e scadenze fornitori</div></div><div class="sub" id="today"></div></div></header>
+<main>
+<section class="stats">
+<div class="stat"><small>Totale da pagare</small><strong id="totalPending">€ 0,00</strong></div>
+<div class="stat due"><small>In scadenza entro 7 giorni</small><strong id="totalSoon">€ 0,00</strong></div>
+<div class="stat over"><small>Fatture scadute</small><strong id="totalLate">€ 0,00</strong></div>
+<div class="stat"><small>Fatture registrate</small><strong id="countInvoices">0</strong></div></section>
+<div class="layout">
+<section class="panel"><h2 id="formTitle">＋ Inserisci fattura</h2><form id="invoiceForm">
+<div class="field"><label for="supplier">FORNITORE *</label><input id="supplier" required maxlength="100" placeholder="Nome fornitore"></div>
+<div class="grid2"><div class="field"><label for="number">NUMERO FATTURA</label><input id="number" maxlength="40" placeholder="Es. 125/2026"></div><div class="field"><label for="amount">IMPORTO (€) *</label><input id="amount" required type="number" min="0.01" step="0.01" placeholder="0,00"></div></div>
+<div class="field"><label for="issueDate">DATA FATTURA *</label><input id="issueDate" type="date" required></div>
+<div class="field"><label for="dueDate">SCADENZA</label><input id="dueDate" type="date" required><div class="hint">Impostata automaticamente a 30 giorni dalla data fattura. Puoi modificarla.</div></div>
+<div class="actions"><button class="btn primary" type="submit" id="saveBtn">Salva fattura</button><button class="btn secondary" type="button" id="cancelEdit" hidden>Annulla</button></div></form></section>
+<section class="panel"><h2>Fatture e scadenze</h2><div class="toolbar"><input id="search" placeholder="Cerca fornitore o numero…"><select id="filter"><option value="all">Tutte le fatture</option><option value="pending">Da pagare</option><option value="soon">In scadenza (7 giorni)</option><option value="late">Scadute</option><option value="paid">Pagate</option></select><button class="btn secondary" id="exportBtn" type="button">Esporta CSV</button></div>
+<div class="tablewrap"><table><thead><tr><th>Fornitore / fattura</th><th>Data</th><th>Scadenza</th><th>Importo</th><th>Stato</th><th>Azioni</th></tr></thead><tbody id="invoiceRows"></tbody></table><div class="empty" id="empty">Nessuna fattura registrata.</div></div></section></div></main>
+<footer>I dati vengono salvati in questo browser sul dispositivo. Esporta periodicamente il CSV e conserva una copia: cancellando i dati del browser potresti perdere l’archivio. Questo programma non invia notifiche automatiche e non sostituisce la contabilità ufficiale.</footer>
+<script>
+const $=id=>document.getElementById(id);
+const money=n=>new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(n||0);
+const todayISO=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const addDays=(iso,n)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dateIT=iso=>iso?new Date(iso+'T12:00:00').toLocaleDateString('it-IT'):'—';
+const escapeHTML=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let invoices=[];let editingId=null;try{invoices=JSON.parse(localStorage.getItem('gusto_invoices_v1')||'[]')}catch(e){invoices=[]}
+$('today').textContent=new Date().toLocaleDateString('it-IT',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+$('issueDate').value=todayISO();$('dueDate').value=addDays(todayISO(),30);
+$('issueDate').addEventListener('change',()=>{if(!editingId)$('dueDate').value=addDays($('issueDate').value,30)});
+function save(){localStorage.setItem('gusto_invoices_v1',JSON.stringify(invoices))}
+function status(inv){if(inv.paid)return 'paid';const t=todayISO();if(inv.due<t)return 'late';if(inv.due<=addDays(t,7))return 'soon';return 'pending'}
+function render(){
+const unpaid=invoices.filter(x=>!x.paid),soon=unpaid.filter(x=>status(x)==='soon'),late=unpaid.filter(x=>status(x)==='late');
+$('totalPending').textContent=money(unpaid.reduce((s,x)=>s+x.amount,0));$('totalSoon').textContent=money(soon.reduce((s,x)=>s+x.amount,0));$('totalLate').textContent=money(late.reduce((s,x)=>s+x.amount,0));$('countInvoices').textContent=invoices.length;
+const q=$('search').value.toLowerCase(),f=$('filter').value;
+const list=invoices.filter(x=>(x.supplier+' '+x.number).toLowerCase().includes(q)).filter(x=>f==='all'||(f==='pending'?status(x)==='pending':f==='soon'?status(x)==='soon':f==='late'?status(x)==='late':x.paid));
+list.sort((a,b)=>(a.paid?1:0)-(b.paid?1:0)||a.due.localeCompare(b.due));
+$('invoiceRows').innerHTML=list.map(x=>{const s=status(x),labels={paid:'Pagata',pending:'Da pagare',soon:'In scadenza',late:'Scaduta'};return '<tr><td><div class="supplier">'+escapeHTML(x.supplier)+'</div><div class="muted">'+escapeHTML(x.number||'Senza numero')+'</div></td><td>'+dateIT(x.issue)+'</td><td>'+dateIT(x.due)+'</td><td class="amount">'+money(x.amount)+'</td><td><span class="pill '+s+'">'+labels[s]+'</span></td><td><div class="rowactions">'+(x.paid?'<button class="mini" data-action="unpay" data-id="'+x.id+'">Riapri</button>':'<button class="mini" data-action="pay" data-id="'+x.id+'">Pagata</button>')+'<button class="mini" data-action="edit" data-id="'+x.id+'">Modifica</button><button class="mini" data-action="delete" data-id="'+x.id+'">Elimina</button></div></td></tr>'}).join('');
+$('empty').hidden=list.length>0;
+}
+$('invoiceForm').addEventListener('submit',e=>{e.preventDefault();const inv={id:editingId||String(Date.now()),supplier:$('supplier').value.trim(),number:$('number').value.trim(),amount:Math.round(Number($('amount').value)*100)/100,issue:$('issueDate').value,due:$('dueDate').value,paid:editingId?(invoices.find(x=>x.id===editingId)?.paid||false):false};if(!inv.supplier||!inv.issue||!inv.due||!Number.isFinite(inv.amount)||inv.amount<=0)return;if(editingId){invoices=invoices.map(x=>x.id===editingId?inv:x)}else invoices.push(inv);save();resetForm();render()});
+function resetForm(){editingId=null;$('invoiceForm').reset();$('issueDate').value=todayISO();$('dueDate').value=addDays(todayISO(),30);$('formTitle').textContent='＋ Inserisci fattura';$('saveBtn').textContent='Salva fattura';$('cancelEdit').hidden=true}
+$('cancelEdit').addEventListener('click',resetForm);
+$('invoiceRows').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b)return;const x=invoices.find(v=>v.id===b.dataset.id);if(!x)return;switch(b.dataset.action){case'pay':x.paid=true;break;case'unpay':x.paid=false;break;case'delete':if(!confirm('Eliminare questa fattura?'))return;invoices=invoices.filter(v=>v.id!==x.id);break;case'edit':editingId=x.id;$('supplier').value=x.supplier;$('number').value=x.number;$('amount').value=x.amount;$('issueDate').value=x.issue;$('dueDate').value=x.due;$('formTitle').textContent='Modifica fattura';$('saveBtn').textContent='Salva modifiche';$('cancelEdit').hidden=false;window.scrollTo({top:0,behavior:'smooth'});return}save();render()});
+$('search').addEventListener('input',render);$('filter').addEventListener('change',render);
+$('exportBtn').addEventListener('click',()=>{const rows=[['Fornitore','Numero fattura','Data fattura','Scadenza','Importo','Stato'],...invoices.map(x=>[x.supplier,x.number,x.issue,x.due,x.amount.toFixed(2).replace('.',','),x.paid?'Pagata':status(x)==='late'?'Scaduta':status(x)==='soon'?'In scadenza':'Da pagare'])];const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='gusto-fatture.csv';a.click();URL.revokeObjectURL(a.href)});
+render();
+</script></body></html>
