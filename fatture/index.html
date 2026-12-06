@@ -4,6 +4,7 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#17251e">
 <title>Gusto | Gestione fatture</title>
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon.svg">
 <style>
 :root{--bg:#f4f6f3;--card:#fff;--ink:#17251e;--muted:#68756d;--line:#e2e8e3;--green:#285b40;--green2:#e8f1eb;--red:#b33d36;--redbg:#faeae8;--amber:#9a6715;--amberbg:#fbf2df}
@@ -65,4 +66,5 @@ $('invoiceRows').addEventListener('click',e=>{const b=e.target.closest('button[d
 $('search').addEventListener('input',render);$('filter').addEventListener('change',render);
 $('exportBtn').addEventListener('click',()=>{const rows=[['Fornitore','Numero fattura','Data fattura','Scadenza','Importo','Stato'],...invoices.map(x=>[x.supplier,x.number,x.issue,x.due,x.amount.toFixed(2).replace('.',','),x.paid?'Pagata':status(x)==='late'?'Scaduta':status(x)==='soon'?'In scadenza':'Da pagare'])];const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='gusto-fatture.csv';a.click();URL.revokeObjectURL(a.href)});
 render();
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 </script></body></html>
