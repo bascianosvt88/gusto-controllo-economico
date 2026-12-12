@@ -9,32 +9,10 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
-import java.io.OutputStreamWriter
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
     private var pendingBackup: String = ""
-
-    private val createBackup = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == RESULT_OK) {
-            val uri: Uri? = result.data?.data
-            if (uri != null) {
-                try {
-                    contentResolver.openOutputStream(uri)?.use { stream ->
-                        OutputStreamWriter(stream, Charsets.UTF_8).use { it.write(pendingBackup) }
-                    } ?: throw IllegalStateException("Impossibile aprire il file")
-                    Toast.makeText(this, "Backup salvato correttamente", Toast.LENGTH_LONG).show()
-                } catch (e: Exception) {
-                    Toast.makeText(this, "Errore durante il salvataggio: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
-                }
-            }
-        }
-        pendingBackup = ""
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,13 +40,36 @@ class MainActivity : Activity() {
                     type = "application/json"
                     putExtra(Intent.EXTRA_TITLE, filename)
                 }
-                createBackup.launch(intent)
+                startActivityForResult(intent, REQUEST_CREATE_BACKUP)
             }
         }
     }
 
     @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_CREATE_BACKUP && resultCode == RESULT_OK) {
+            val uri: Uri? = data?.data
+            if (uri != null) {
+                try {
+                    contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use {
+                        it.write(pendingBackup)
+                    } ?: throw IllegalStateException("Impossibile aprire il file")
+                    Toast.makeText(this, "Backup salvato correttamente", Toast.LENGTH_LONG).show()
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Errore durante il salvataggio: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        if (requestCode == REQUEST_CREATE_BACKUP) pendingBackup = ""
+    }
+
+    @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (::webView.isInitialized && webView.canGoBack()) webView.goBack() else super.onBackPressed()
+    }
+
+    companion object {
+        private const val REQUEST_CREATE_BACKUP = 7301
     }
 }
