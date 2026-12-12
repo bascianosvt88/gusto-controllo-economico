@@ -22,6 +22,30 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
+      - name: Create launcher icon from the logo already shown in the app
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 - <<'PY'
+          import base64, re
+          from pathlib import Path
+          from PIL import Image
+          html = Path("index.html").read_text(encoding="utf-8")
+          match = re.search(r'<img class="app-logo" src="data:image/[^;]+;base64,([^"]+)"', html)
+          if not match:
+              raise SystemExit("Logo applicazione non trovato in index.html")
+          import io
+          logo = Image.open(io.BytesIO(base64.b64decode(match.group(1)))).convert("RGBA")
+          # Sfondo bianco e logo centrato, come nell'intestazione dell'app.
+          canvas = Image.new("RGBA", (512, 512), (255, 255, 255, 255))
+          logo.thumbnail((440, 440), Image.Resampling.LANCZOS)
+          canvas.alpha_composite(logo, ((512-logo.width)//2, (512-logo.height)//2))
+          for density, size in {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}.items():
+              folder = Path(f"android/app/src/main/res/mipmap-{density}")
+              folder.mkdir(parents=True, exist_ok=True)
+              icon = canvas.resize((size,size), Image.Resampling.LANCZOS)
+              icon.save(folder/"ic_launcher.png")
+              icon.save(folder/"ic_launcher_round.png")
+          PY
       - name: Build APK
         run: gradle --no-daemon :app:assembleDebug
         working-directory: android
