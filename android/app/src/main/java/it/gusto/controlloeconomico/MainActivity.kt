@@ -9,6 +9,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import org.json.JSONObject
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
@@ -43,14 +44,25 @@ class MainActivity : Activity() {
                 startActivityForResult(intent, REQUEST_CREATE_BACKUP)
             }
         }
+
+        @JavascriptInterface
+        fun openBackup() {
+            runOnUiThread {
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/json"
+                }
+                startActivityForResult(intent, REQUEST_OPEN_BACKUP)
+            }
+        }
     }
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_CREATE_BACKUP && resultCode == RESULT_OK) {
+        if (resultCode == RESULT_OK) {
             val uri: Uri? = data?.data
-            if (uri != null) {
+            if (uri != null && requestCode == REQUEST_CREATE_BACKUP) {
                 try {
                     contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use {
                         it.write(pendingBackup)
@@ -58,6 +70,14 @@ class MainActivity : Activity() {
                     Toast.makeText(this, "Backup salvato correttamente", Toast.LENGTH_LONG).show()
                 } catch (e: Exception) {
                     Toast.makeText(this, "Errore durante il salvataggio: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                }
+            } else if (uri != null && requestCode == REQUEST_OPEN_BACKUP) {
+                try {
+                    val json = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                        ?: throw IllegalStateException("Impossibile leggere il file")
+                    webView.evaluateJavascript("window.applyAndroidBackup(${JSONObject.quote(json)})", null)
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Errore durante la lettura: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -71,5 +91,6 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_CREATE_BACKUP = 7301
+        private const val REQUEST_OPEN_BACKUP = 7302
     }
 }
