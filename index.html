@@ -171,6 +171,6 @@ $('genericPdfBtn').onclick=()=>{
 $('restoreFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(Array.isArray(d.entries)&&Array.isArray(d.categories)&&Array.isArray(d.suppliers)){data=d;save();alert('Backup ripristinato.')}}catch(err){alert('File di backup non valido.')}e.target.value=''};
 $('restoreFile').addEventListener('click',e=>{if(window.AndroidBackup&&typeof window.AndroidBackup.openBackup==='function'){e.preventDefault();window.AndroidBackup.openBackup()}});
 window.applyAndroidBackup=json=>{try{const d=JSON.parse(json);if(Array.isArray(d.entries)&&Array.isArray(d.categories)&&Array.isArray(d.suppliers)){data=d;save();render();alert('Backup ripristinato correttamente.')}else{alert('File di backup non valido.')}}catch(err){alert('File di backup non valido.')}};
-setDates();tabs();loadOpeningCash();render();window.addEventListener('resize',drawCharts);
+setDates();tabs();loadOpeningCash();save();window.addEventListener('resize',drawCharts);
 </script>
 </body></html>
