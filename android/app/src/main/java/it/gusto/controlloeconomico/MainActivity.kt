@@ -33,6 +33,24 @@ class MainActivity : Activity() {
 
     inner class BackupBridge {
         @JavascriptInterface
+        fun loadData(): String {
+            return getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(DATA_KEY, "") ?: ""
+        }
+
+        @JavascriptInterface
+        fun saveData(json: String): Boolean {
+            return try {
+                JSONObject(json)
+                getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                    .edit()
+                    .putString(DATA_KEY, json)
+                    .commit()
+            } catch (e: Exception) {
+                false
+            }
+        }
+
+        @JavascriptInterface
         fun saveBackup(json: String, filename: String) {
             runOnUiThread {
                 pendingBackup = json
@@ -92,5 +110,7 @@ class MainActivity : Activity() {
     companion object {
         private const val REQUEST_CREATE_BACKUP = 7301
         private const val REQUEST_OPEN_BACKUP = 7302
+        private const val PREFS_NAME = "gusto_controllo_economico"
+        private const val DATA_KEY = "movimenti_economici_v1"
     }
 }
