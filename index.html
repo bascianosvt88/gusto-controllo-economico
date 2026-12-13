@@ -103,12 +103,27 @@ const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMon
 const euro=n=>new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(n||0);
 const initial={categories:['Alimentari','Bevande','Carne','Pesce','Ortofrutta','Latticini','Packaging','Pulizie','Altro'],suppliers:[],entries:[],monthlyOpening:{}};
 let data;
-try{data=JSON.parse(localStorage.getItem('gusto_economico_v1'))||structuredClone(initial)}catch(e){data=JSON.parse(JSON.stringify(initial))}
+function readSavedData(){
+ try{
+  if(window.AndroidBackup&&typeof window.AndroidBackup.loadData==='function'){
+   const nativeData=window.AndroidBackup.loadData();
+   if(nativeData){const parsed=JSON.parse(nativeData);if(parsed&&Array.isArray(parsed.entries)&&Array.isArray(parsed.categories)&&Array.isArray(parsed.suppliers))return parsed;}
+  }
+ }catch(e){console.warn('Lettura archivio Android non riuscita:',e)}
+ try{const saved=localStorage.getItem('gusto_economico_v1');if(saved){const parsed=JSON.parse(saved);if(parsed&&Array.isArray(parsed.entries)&&Array.isArray(parsed.categories)&&Array.isArray(parsed.suppliers))return parsed;}}catch(e){console.warn('Lettura archivio browser non riuscita:',e)}
+ return JSON.parse(JSON.stringify(initial));
+}
+data=readSavedData();
 if(!data.monthlyOpening)data.monthlyOpening={};
 function selectedMonth(){return ($('from').value||today()).slice(0,7)}
 function selectedDaysCount(){const from=$('from').value||today(),to=$('to').value||today();const a=new Date(from+'T12:00:00'),b=new Date(to+'T12:00:00');return Math.max(1,Math.round((b-a)/86400000)+1)}
 function loadOpeningCash(){const v=data.monthlyOpening[selectedMonth()];$('openingCash').value=(v===undefined?'':v)}
-function save(){localStorage.setItem('gusto_economico_v1',JSON.stringify(data));render()}
+function save(){
+ const json=JSON.stringify(data);
+ try{localStorage.setItem('gusto_economico_v1',json)}catch(e){console.warn('Salvataggio browser non riuscito:',e)}
+ try{if(window.AndroidBackup&&typeof window.AndroidBackup.saveData==='function'){const ok=window.AndroidBackup.saveData(json);if(ok===false)console.error('Salvataggio archivio Android non confermato')}}catch(e){console.error('Salvataggio archivio Android non riuscito:',e)}
+ render();
+}
 function setDates(){if(!$('pDate').value)$('pDate').value=today();if(!$('iDate').value)$('iDate').value=today();if(!$('from').value)$('from').value=today().slice(0,8)+'01';if(!$('to').value)$('to').value=today()}
 function tabs(){document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['overview','purchase','income','lists'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));if(b.dataset.tab==='overview')drawCharts()})}
 function fillSelect(id,items,placeholder){const el=$(id),old=el.value;el.innerHTML='';if(placeholder){const o=document.createElement('option');o.value='';o.textContent=placeholder;el.append(o)}items.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;el.append(o)});if(items.includes(old))el.value=old}
